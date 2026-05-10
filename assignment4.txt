@@ -1,0 +1,305 @@
+Assignment 4 – Graphs
+
+Task 1
+
+Adjacency lists:
+
+A: C B D
+B: A C E G
+C: A B D
+D: C A
+E: G F B
+F: G E
+G: F B
+
+DFS starting from A:
+
+A → C → B → E → G → F → D
+
+Short DFS trace:
+
+Start at A, move to C
+
+From C move to B
+
+From B move to E
+
+From E move to G
+
+From G move to F
+
+F has no unvisited neighbors, backtrack
+
+Backtrack to C and visit D
+
+DFS finished
+
+
+Final DFS order:
+
+A → C → B → E → G → F → D
+
+
+---
+
+Task 2
+
+BFS starting from A:
+
+A → C → B → D → E → G → F
+
+Short BFS trace:
+
+Visit A and add C, B, D to queue
+
+Visit C
+
+Visit B and add E, G
+
+Visit D
+
+Visit E and add F
+
+Visit G
+
+Visit F
+
+BFS finished
+
+
+Final BFS order:
+
+A → C → B → D → E → G → F
+
+
+---
+
+Task 3
+
+Java implementation of DFS and BFS:
+
+import java.util.*;
+
+public class GraphTraversal {
+
+    private Map<String, List<String>> graph;
+
+    public GraphTraversal() {
+
+        graph = new HashMap<>();
+
+        graph.put("A", Arrays.asList("C", "B", "D"));
+        graph.put("B", Arrays.asList("A", "C", "E", "G"));
+        graph.put("C", Arrays.asList("A", "B", "D"));
+        graph.put("D", Arrays.asList("C", "A"));
+        graph.put("E", Arrays.asList("G", "F", "B"));
+        graph.put("F", Arrays.asList("G", "E"));
+        graph.put("G", Arrays.asList("F", "B"));
+    }
+
+    public void dfs(String start) {
+
+        Set<String> visited = new HashSet<>();
+
+        System.out.println("DFS Order:");
+        dfsRecursive(start, visited);
+        System.out.println();
+    }
+
+    private void dfsRecursive(String vertex, Set<String> visited) {
+
+        visited.add(vertex);
+        System.out.print(vertex + " ");
+
+        for (String next : graph.get(vertex)) {
+            if (!visited.contains(next)) {
+                dfsRecursive(next, visited);
+            }
+        }
+    }
+
+    public void bfs(String start) {
+
+        Set<String> visited = new HashSet<>();
+        Queue<String> queue = new LinkedList<>();
+
+        visited.add(start);
+        queue.add(start);
+
+        System.out.println("BFS Order:");
+
+        while (!queue.isEmpty()) {
+
+            String current = queue.poll();
+            System.out.print(current + " ");
+
+            for (String next : graph.get(current)) {
+
+                if (!visited.contains(next)) {
+                    visited.add(next);
+                    queue.add(next);
+                }
+            }
+        }
+
+        System.out.println();
+    }
+
+    public static void main(String[] args) {
+
+        GraphTraversal graph = new GraphTraversal();
+
+        graph.dfs("A");
+        graph.bfs("A");
+    }
+}
+
+Output:
+
+DFS Order:
+A C B E G F D
+
+BFS Order:
+A C B D E G F
+
+The program output matches the answers from Task 1 and Task 2.
+
+
+---
+
+Task 4
+
+Possible routes from Edinburgh to Dundee:
+
+1. Edinburgh → Perth → Dundee = 100 + 60 = 160
+
+
+2. Edinburgh → Stirling → Perth → Dundee = 50 + 40 + 60 = 150
+
+
+3. Edinburgh → Glasgow → Stirling → Perth → Dundee = 70 + 50 + 40 + 60 = 220
+
+
+
+Shortest path:
+
+Edinburgh → Stirling → Perth → Dundee
+
+Shortest distance:
+
+150
+
+
+---
+
+Task 5
+
+Java implementation of Dijkstra’s algorithm:
+
+import java.util.*;
+
+public class DijkstraShortestPath {
+
+    static class Road {
+
+        String destination;
+        int distance;
+
+        Road(String destination, int distance) {
+            this.destination = destination;
+            this.distance = distance;
+        }
+    }
+
+    private Map<String, List<Road>> graph;
+
+    public DijkstraShortestPath() {
+
+        graph = new HashMap<>();
+
+        addRoad("Glasgow", "Stirling", 50);
+        addRoad("Glasgow", "Edinburgh", 70);
+        addRoad("Stirling", "Perth", 40);
+        addRoad("Stirling", "Edinburgh", 50);
+        addRoad("Perth", "Dundee", 60);
+        addRoad("Perth", "Edinburgh", 100);
+    }
+
+    private void addRoad(String city1, String city2, int distance) {
+
+        graph.putIfAbsent(city1, new ArrayList<>());
+        graph.putIfAbsent(city2, new ArrayList<>());
+
+        graph.get(city1).add(new Road(city2, distance));
+        graph.get(city2).add(new Road(city1, distance));
+    }
+
+    public void findShortestPath(String start, String end) {
+
+        Map<String, Integer> distances = new HashMap<>();
+        Map<String, String> previous = new HashMap<>();
+
+        PriorityQueue<String> queue =
+                new PriorityQueue<>(Comparator.comparingInt(distances::get));
+
+        for (String city : graph.keySet()) {
+            distances.put(city, Integer.MAX_VALUE);
+        }
+
+        distances.put(start, 0);
+        queue.add(start);
+
+        while (!queue.isEmpty()) {
+
+            String current = queue.poll();
+
+            for (Road road : graph.get(current)) {
+
+                int newDistance = distances.get(current) + road.distance;
+
+                if (newDistance < distances.get(road.destination)) {
+
+                    distances.put(road.destination, newDistance);
+                    previous.put(road.destination, current);
+                    queue.add(road.destination);
+                }
+            }
+        }
+
+        List<String> path = new ArrayList<>();
+
+        String current = end;
+
+        while (current != null) {
+            path.add(current);
+            current = previous.get(current);
+        }
+
+        Collections.reverse(path);
+
+        System.out.println("Shortest Path:");
+
+        for (String city : path) {
+            System.out.print(city + " ");
+        }
+
+        System.out.println();
+        System.out.println("Total Distance: " + distances.get(end));
+    }
+
+    public static void main(String[] args) {
+
+        DijkstraShortestPath map = new DijkstraShortestPath();
+
+        map.findShortestPath("Edinburgh", "Dundee");
+    }
+}
+
+Output:
+
+Shortest Path:
+Edinburgh Stirling Perth Dundee
+
+Total Distance: 150
+
+The program correctly finds the shortest path with total distance 150.
